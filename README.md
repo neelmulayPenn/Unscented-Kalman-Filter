@@ -4,6 +4,8 @@ This project implements a quaternion-based Unscented Kalman Filter (UKF) for 3D 
 
 The implementation emphasizes practical sensor calibration and robust state estimation details that are directly relevant to robotics perception and sensor-calibration roles.
 
+---
+
 ## Problem Statement
 
 Given IMU streams:
@@ -16,6 +18,9 @@ Estimate orientation over time while handling:
 - Sensor bias and noise
 - Partial observability (yaw is weakly observable from gravity-only acceleration)
 
+---
+
+
 ## Repository Structure
 
 - `ukf.py`: Main estimator and evaluation script
@@ -25,6 +30,7 @@ Estimate orientation over time while handling:
 - `estimate_rot.py`, `test.py`: Earlier/alternate UKF and calibration experiments
 - `imu/*.npy`: IMU datasets
 - `vicon/*.npy`: Vicon ground truth datasets
+---
 
 ## State, Process, and Measurement Models
 
@@ -82,6 +88,9 @@ $$
 
 - Gravity is rotated into body frame using quaternion sandwich product.
 - Gyro measurement is directly the angular-rate state.
+
+---
+
 
 ## UKF: Code-to-Algorithm Mapping
 
@@ -154,6 +163,9 @@ Implemented in covariance post-processing in `ukf.py`.
 What it does:
 - Enforces covariance symmetry.
 - Adds small diagonal jitter (`1e-6 * I`) for positive definiteness and conditioning.
+
+---
+
 
 ## Sensor Debiasing and Calibration Pipeline
 
@@ -233,6 +245,8 @@ Key convention handling is explicit in code:
 - Quaternion composition and inverse operations are performed in `quaternion.py`.
 
 This convention bookkeeping is critical for avoiding axis-swapped drift and sign inconsistencies.
+
+---
 
 ## Annotated Code Snippets
 
@@ -482,6 +496,41 @@ def __mul__(self, other):
 Why this matters:
 - This is the primitive that enables state propagation, innovation composition, and frame transforms.
 
+---
+
+
+## Results
+
+All plots compare UKF estimates against Vicon ground truth over a dynamic motion sequence (~35 seconds).
+
+### Roll
+
+![Roll Comparison](results/roll.png)
+
+Strong tracking through large ±0.75 rad maneuvers. The UKF closely follows the Vicon reference with minimal phase lag, demonstrating that the accelerometer-gyroscope fusion is working correctly for the gravity-stabilized roll axis.
+
+### Pitch
+
+![Pitch Comparison](results/pitch.png)
+
+Good tracking on large pitch excursions (±0.6 rad). Some noise amplification and lag is visible during rapid transitions around t=817–820s — consistent with linearization error during high angular rate periods.
+
+### Yaw
+
+![Yaw Comparison](results/yaw.png)
+
+Yaw tracks well through t=811s then diverges. This is the expected failure mode: **yaw is weakly observable from accelerometer alone** since gravity has no horizontal component to anchor heading. The UKF accumulates gyroscope drift without a corrective measurement. Magnetometer or visual heading constraints would be required to stabilize yaw over long sequences.
+
+### Summary
+
+| Axis | Tracking Quality | Limiting Factor |
+|------|-----------------|-----------------|
+| Roll | Strong | — |
+| Pitch | Good, some lag at high rates | Process model linearization at high ω |
+| Yaw | Diverges after ~20s | Gravity-only unobservability |
+
+---
+
 ## How to Run
 
 From project root:
@@ -502,6 +551,8 @@ To inspect calibration experiments and diagnostics:
 python data_loader.py
 python test.py
 ```
+---
+
 
 ## Outputs and Validation
 
@@ -509,20 +560,4 @@ python test.py
 - RMSE for roll/pitch/yaw against Vicon
 - sanity checks for NaN/Inf
 - comparison plots for roll, pitch, and yaw
-
-## Engineering Highlights for Portfolio Review
-
-- Quaternion-manifold UKF with tangent-space sigma points
-- Iterative quaternion averaging for nonlinear mean recovery
-- Cross-covariance measurement update in 6D state/measurement space
-- Reference-driven accelerometer and gyroscope debiasing from Vicon
-- Low-motion masking and fallback strategy for robust bias estimation
-- Explicit axis-order management between raw IMU and model coordinates
-- Path-portable dataset loading using `pathlib` for reproducible execution
-
-## Future Improvements
-
-- Online bias states (augment UKF state with gyro/accel bias random walks)
-- Magnetometer or visual heading constraints to improve yaw observability
-- Automated hyperparameter tuning for `Q`/`R`
-- Unit tests for quaternion conventions and sigma-point consistency
+---
