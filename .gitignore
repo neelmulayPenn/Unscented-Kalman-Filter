@@ -1,0 +1,10 @@
+# Python cache/artifacts
+__pycache__/
+*.py[cod]
+
+# Local environment files
+.venv/
+venv/
+
+# Keep assignment PDF out of the public repo
+hw2.pdf
