@@ -1,4 +1,4 @@
-# Quaternion UKF for IMU Attitude Estimation
+# Unscented Kalman Filter for Quadrotor state estimation
 
 This project implements a quaternion-based Unscented Kalman Filter (UKF) for 3D attitude estimation (roll, pitch, yaw) using IMU accelerometer and gyroscope data, with Vicon used as ground truth for validation and sensor calibration.
 
